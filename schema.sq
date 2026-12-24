@@ -1,0 +1,83 @@
+create extension if not exists pgcrypto;
+
+create table if not exists public.items (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  category text not null default 'แต่งบ้าน',
+  price integer not null check (price >= 0),
+  location_label text not null,
+  distance_km numeric(4,1) not null default 1.0,
+  condition_label text not null default 'สภาพดีมาก',
+  description text not null default '',
+  seller_name text not null default 'มะลิ อารีย์',
+  image_url text default '',
+  is_near_you boolean not null default true,
+  status text not null default 'available',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.members (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null,
+  area_name text not null,
+  phone text not null,
+  points integer not null default 0,
+  verified_badge boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.pickup_orders (
+  id uuid primary key default gen_random_uuid(),
+  item_id uuid references public.items(id) on delete cascade,
+  buyer_name text not null,
+  pickup_point text not null,
+  pickup_time text not null,
+  message_text text default '',
+  status text not null default 'pending',
+  created_at timestamptz not null default now()
+);
+
+insert into public.items (title, category, price, location_label, distance_km, condition_label, description, seller_name, is_near_you, status)
+values
+  ('เก้าอี้ไม้โอ๊ค', 'แต่งบ้าน', 1250, 'อารีย์', 0.8, 'สภาพดีมาก', 'เก้าอี้ไม้โอ๊คแท้ เบาะสีครีม นั่งสบาย นัดรับแถว BTS อารีย์', 'มะลิ อารีย์', true, 'available'),
+  ('โคมไฟตั้งโต๊ะ', 'แต่งบ้าน', 590, 'สะพานควาย', 1.4, 'สภาพดี', 'โคมไฟโดมสีแดง ใช้งานปกติ มีสายไฟพร้อม', 'ต้น สะพานควาย', true, 'available'),
+  ('เก้าอี้หวายธรรมชาติ', 'แต่งบ้าน', 850, 'อารีย์', 1.1, 'สภาพดีมาก', 'งานสานแน่น ไม่โยก เหมาะกับมุมคาเฟ่หรือระเบียง', 'มะลิ อารีย์', false, 'available'),
+  ('เก้าอี้ทำงานสีเขียว', 'ไอที', 1490, 'สนามเป้า', 1.6, 'เหมือนใหม่', 'ปรับระดับได้ ล้อลื่น นัดรับที่ BTS สนามเป้า', 'เฟิร์น สนามเป้า', false, 'available')
+on conflict do nothing;
+
+insert into public.members (full_name, area_name, phone, points, verified_badge)
+values
+  ('วรางคณา สักเหลา', 'นางรอง / อารีย์', '081-000-0000', 260, true),
+  ('มะลิ อารีย์', 'อารีย์', '081-111-2233', 320, true),
+  ('ต้น สะพานควาย', 'สะพานควาย', '082-222-3344', 180, true),
+  ('เฟิร์น สนามเป้า', 'สนามเป้า', '083-333-4455', 240, true)
+on conflict do nothing;
+
+insert into public.pickup_orders (item_id, buyer_name, pickup_point, pickup_time, message_text, status)
+select id, 'วรางคณา', 'BTS อารีย์ ทางออก 3', 'วันนี้ 17:00 น.', 'ขอดูขาเก้าอี้ก่อนรับค่ะ', 'pending'
+from public.items where title = 'เก้าอี้ไม้โอ๊ค' limit 1;
+
+insert into public.pickup_orders (item_id, buyer_name, pickup_point, pickup_time, message_text, status)
+select id, 'กานต์', 'BTS สะพานควาย', 'พรุ่งนี้ 18:00 น.', 'มีรูปตอนเปิดไฟไหมครับ', 'confirmed'
+from public.items where title = 'โคมไฟตั้งโต๊ะ' limit 1;
+
+insert into public.pickup_orders (item_id, buyer_name, pickup_point, pickup_time, message_text, status)
+select id, 'พิมพ์', 'อารีย์ ซอย 1', 'เสาร์ 11:00 น.', 'สะดวกนัดรับช่วงเช้าครับ', 'completed'
+from public.items where title = 'เก้าอี้หวายธรรมชาติ' limit 1;
+
+insert into public.pickup_orders (item_id, buyer_name, pickup_point, pickup_time, message_text, status)
+select id, 'นนท์', 'BTS สนามเป้า', 'อาทิตย์ 15:00 น.', 'รับเงินสดหน้างาน', 'pending'
+from public.items where title = 'เก้าอี้ทำงานสีเขียว' limit 1;
+
+alter table public.items enable row level security;
+alter table public.members enable row level security;
+alter table public.pickup_orders enable row level security;
+
+drop policy if exists "anon_all_items" on public.items;
+create policy "anon_all_items" on public.items for all to anon using (true) with check (true);
+
+drop policy if exists "anon_all_members" on public.members;
+create policy "anon_all_members" on public.members for all to anon using (true) with check (true);
+
+drop policy if exists "anon_all_orders" on public.pickup_orders;
+create policy "anon_all_orders" on public.pickup_orders for all to anon using (true) with check (true);

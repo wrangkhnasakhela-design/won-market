@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const SUPABASE_URL = 'https://xamdkbrmyxkekaynljjo.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O2O8dzw5tcG2uEQFiiHCug_X4wG9o0I';
 
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const state = {
@@ -11,26 +12,14 @@ const state = {
   members: [],
   orders: [],
   category: "ทั้งหมด",
-  distFilter: "all",
+  searchFilter: "all",
   query: "",
+  orderSide: "all",
+  activeOrderId: null,
+  activeItemId: null,
 };
 
 const $ = (id) => document.getElementById(id);
-
-function go(view) {
-  document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
-  $(`view-${view}`)?.classList.add("active");
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.go === view);
-  });
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function showSuccess(title, body) {
-  $("successTitle").textContent = title;
-  $("successBody").textContent = body;
-  go("success");
-}
 
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, (c) => ({
@@ -38,15 +27,34 @@ function esc(v) {
   }[c]));
 }
 
-async function fetchData() {
+function emojiFor(category) {
+  return ({ "แต่งบ้าน": "🪑", "ไอที": "💻", "แฟชั่น": "👜", "กีฬา": "🚲" }[category] || "🛋️");
+}
+
+function go(view) {
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  $(`view-${view}`)?.classList.add("active");
+  document.querySelectorAll(".tab").forEach((t) => {
+    t.classList.toggle("active", t.dataset.go === view);
+  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showSuccess(title, sub) {
+  $("successTitle").textContent = title;
+  $("successSub").textContent = sub;
+  go("success");
+}
+
+async function loadData() {
   const [itemsRes, membersRes, ordersRes] = await Promise.all([
     supabase.from("items").select("*").order("created_at", { ascending: false }),
     supabase.from("members").select("*").order("points", { ascending: false }),
-    supabase.from("pickup_orders").select("*, items(title, price)").order("created_at", { ascending: false }),
+    supabase.from("pickup_orders").select("*, items(title, price, category)").order("created_at", { ascending: false }),
   ]);
 
   if (itemsRes.error || membersRes.error || ordersRes.error) {
-    $("dbStatus").textContent = "ตรวจ Key / SQL";
+    $("dbStatus").textContent = "ตรวจ Key/SQL";
     return;
   }
 
@@ -59,151 +67,198 @@ async function fetchData() {
 
 function cardHtml(item) {
   return `
-    <article class="item-card" data-item-id="${item.id}">
-      <div class="item-thumb">${esc(item.category)}</div>
-      ${item.is_near_you ? '<span class="tag-lime">ใกล้คุณ</span>' : ""}
-      <strong>${esc(item.title)}</strong>
-      <span class="price">฿${Number(item.price).toLocaleString()}</span>
-      <span class="muted">${esc(item.location_label)} · ${item.distance_km} กม.</span>
+    <article class="p-card" data-open-item="${item.id}">
+      <div class="p-thumb">
+        ${item.is_near_you ? '<span class="badge-tag">ใกล้คุณ</span>' : ""}
+        <span>${emojiFor(item.category)}</span>
+      </div>
+      <div class="p-body">
+        <strong>${esc(item.title)}</strong>
+        <span class="p-price">฿${Number(item.price).toLocaleString()}</span>
+        <span class="muted-sm">📍 ${esc(item.location_label)} · ${item.distance_km} กม.</span>
+      </div>
     </article>
   `;
 }
 
 function renderExplore() {
-  const list = state.category === "ทั้งหมด"
-    ? state.items
-    : state.items.filter((i) => i.category === state.category);
-  $("exploreGrid").innerHTML = list.map(cardHtml).join("") || '<p class="muted">ยังไม่มีสินค้าในหมวดนี้</p>';
+  const q = state.query.trim().toLowerCase();
+  const list = state.items.filter((i) => {
+    const okCat = state.category === "ทั้งหมด" || i.category === state.category;
+    const okQ = !q || i.title.toLowerCase().includes(q) || i.location_label.toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+  $("exploreGrid").innerHTML = list.map(cardHtml).join("") || '<p class="muted-sm">ไม่พบสินค้า</p>';
 }
 
 function renderSearch() {
   const q = state.query.trim().toLowerCase();
   const list = state.items.filter((i) => {
-    const matchText = !q || i.title.toLowerCase().includes(q) || i.location_label.toLowerCase().includes(q);
-    const matchDist = state.distFilter === "all" || Number(i.distance_km) <= 1.5;
-    return matchText && matchDist;
+    const okQ = !q || i.title.toLowerCase().includes(q) || i.location_label.toLowerCase().includes(q);
+    if (!okQ) return false;
+    if (state.searchFilter === "near") return Number(i.distance_km) <= 1.5;
+    if (state.searchFilter === "budget") return Number(i.price) <= 1000;
+    if (state.searchFilter === "pickup") return i.status === "available";
+    return true;
   });
-  $("searchMeta").textContent = `พบ ${list.length} รายการ`;
-  $("searchGrid").innerHTML = list.map(cardHtml).join("") || '<p class="muted">ไม่พบรายการที่ค้นหา</p>';
+  $("searchCount").textContent = `พบ ${list.length} รายการ`;
+  $("searchGrid").innerHTML = list.map(cardHtml).join("") || '<p class="muted-sm">ไม่พบรายการ</p>';
 }
 
-function renderOrders() {
-  $("orderCountBadge").textContent = `${state.orders.length} รายการ`;
-  $("ordersList").innerHTML = state.orders.map((o) => `
-    <div class="order-card">
-      <div class="order-head">
-        <span>${esc(o.items?.title || "สินค้า")}</span>
-        <span class="price">฿${Number(o.items?.price || 0).toLocaleString()}</span>
+function renderMessages() {
+  const unreadSum = state.orders.reduce((acc, o) => acc + Number(o.unread_count || 0), 0);
+  $("unreadPill").textContent = `${unreadSum} ยังไม่ได้อ่าน`;
+
+  const list = state.orders.filter((o) => state.orderSide === "all" || o.order_side === state.orderSide);
+  $("threadList").innerHTML = list.map((o) => `
+    <div class="thread-card" data-open-order="${o.id}">
+      <div class="avatar-circle">${esc((o.seller_name || "ม").slice(0, 1))}</div>
+      <div class="thread-meta">
+        <div class="thread-top">
+          <span>${esc(o.seller_name)}</span>
+          <span class="muted-sm">${esc(o.status)}</span>
+        </div>
+        <div class="muted-sm">${esc(o.items?.title || "สินค้า")} · ${esc(o.pickup_point)}</div>
+        <div class="thread-snippet">${esc(o.message_text || "แตะเพื่อเปิดแชตและอัปเดตสถานะ")}</div>
       </div>
-      <div class="muted">ผู้ขอรับ: ${esc(o.buyer_name)} · ${esc(o.pickup_point)} (${esc(o.pickup_time)})</div>
-      ${o.message_text ? `<div>“${esc(o.message_text)}”</div>` : ""}
-      <select class="input order-status" data-order-id="${o.id}">
-        ${["pending", "confirmed", "completed", "cancelled"]
-          .map((st) => `<option value="${st}" ${o.status === st ? "selected" : ""}>สถานะ: ${st}</option>`)
-          .join("")}
-      </select>
+      ${o.unread_count > 0 ? `<span class="unread-dot">${o.unread_count}</span>` : ""}
     </div>
-  `).join("") || '<p class="muted">ยังไม่มีคำขอนัดรับ</p>';
-
-  document.querySelectorAll(".order-status").forEach((sel) => {
-    sel.addEventListener("change", async () => {
-      const { error } = await supabase
-        .from("pickup_orders")
-        .update({ status: sel.value })
-        .eq("id", sel.dataset.orderId);
-      if (error) alert("อัปเดตไม่สำเร็จ: " + error.message);
-      else await fetchData();
-    });
-  });
+  `).join("") || '<p class="muted-sm">ยังไม่มีบทสนทนา</p>';
 }
 
-function renderProfile() {
-  const m = state.members[0];
-  $("activeMemberCard").innerHTML = m
-    ? `<span class="tag-lime">สมาชิกยืนยันตัวตน</span>
-       <h1>${esc(m.full_name)}</h1>
-       <p>ย่าน ${esc(m.area_name)} · แต้มสะสม <strong>${m.points}</strong> คะแนน</p>`
-    : "<p>ยังไม่มีสมาชิก</p>";
-}
+function openChat(orderId) {
+  const o = state.orders.find((x) => x.id === orderId);
+  if (!o) return;
+  state.activeOrderId = o.id;
+  state.activeItemId = o.item_id;
 
-function renderAll() {
-  renderExplore();
-  renderSearch();
-  renderOrders();
-  renderProfile();
+  $("chatPeerName").textContent = o.seller_name;
+  $("chatItemStrip").textContent = `${o.items?.title || "สินค้า"} · ฿${Number(o.items?.price || 0).toLocaleString()}`;
+  $("chatPickupPoint").textContent = `${o.pickup_point} (${o.pickup_time})`;
+  $("chatStatusSelect").value = o.status;
+
+  $("chatBubbles").innerHTML = `
+    <div class="bubble me">สวัสดีค่ะ สินค้ายังอยู่ไหมคะ นัดรับที่ ${esc(o.pickup_point)} ได้ไหม</div>
+    <div class="bubble">${esc(o.message_text || "ยังอยู่ค่ะ สะดวกนัดรับตามเวลาได้เลย")}</div>
+  `;
+  go("chat");
 }
 
 function openDetail(itemId) {
   const item = state.items.find((i) => i.id === itemId);
   if (!item) return;
+  state.activeItemId = item.id;
 
-  $("detailBox").innerHTML = `
-    <div class="item-thumb" style="height:140px">${esc(item.category)} · ${esc(item.condition_label)}</div>
-    <h3 style="margin:0">${esc(item.title)}</h3>
-    <div class="price">฿${Number(item.price).toLocaleString()}</div>
-    <p class="muted" style="margin:0">${esc(item.description || "นัดรับในพื้นที่สาธารณะ")}</p>
-    <p class="muted" style="margin:0">ผู้ขาย: ${esc(item.seller_name)} (${esc(item.location_label)} · ${item.distance_km} กม.)</p>
-    <form id="orderForm" class="stack">
-      <input class="input" name="buyer_name" placeholder="ชื่อผู้ขอรับสินค้า" required />
-      <input class="input" name="pickup_point" placeholder="จุดนัดรับ เช่น BTS อารีย์ ทางออก 3" required />
-      <input class="input" name="pickup_time" placeholder="เวลานัดรับ เช่น วันนี้ 17:00 น." required />
-      <input class="input" name="message_text" placeholder="ข้อความถึงผู้ขาย" />
-      <button class="btn-primary" type="submit">ส่งคำขอนัดรับ</button>
-    </form>
-  `;
-
-  $("orderForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const { error } = await supabase.from("pickup_orders").insert({
-      item_id: item.id,
-      buyer_name: fd.get("buyer_name"),
-      pickup_point: fd.get("pickup_point"),
-      pickup_time: fd.get("pickup_time"),
-      message_text: fd.get("message_text"),
-      status: "pending",
-    });
-    if (error) return alert("บันทึกไม่สำเร็จ: " + error.message);
-    await fetchData();
-    showSuccess("ส่งคำขอนัดรับแล้ว", `${item.title} ถูกบันทึกใน pickup_orders แล้ว`);
-  });
-
+  $("detailBadge").textContent = item.is_near_you ? "ใกล้คุณ" : item.condition_label;
+  $("detailArt").textContent = emojiFor(item.category);
+  $("detailCat").textContent = `${item.category} / ${item.condition_label}`;
+  $("detailTitle").textContent = item.title;
+  $("detailPrice").textContent = `฿${Number(item.price).toLocaleString()}`;
+  $("detailDesc").textContent = item.description || "นัดรับในพื้นที่สาธารณะ";
+  $("detailSeller").textContent = item.seller_name;
+  $("detailArea").textContent = `${item.seller_area} · ${item.location_label} ${item.distance_km} กม.`;
   go("detail");
+}
+
+function renderProfile() {
+  const m = state.members[0];
+  $("profileCard").innerHTML = m
+    ? `<span class="badge-tag">สมาชิกยืนยันตัวตน</span>
+       <h1>${esc(m.full_name)}</h1>
+       <p>ย่าน ${esc(m.area_name)} · แต้มสะสม <strong>${m.points}</strong> คะแนน</p>`
+    : "<p>ยังไม่มีข้อมูลสมาชิก</p>";
+}
+
+function renderAll() {
+  renderExplore();
+  renderSearch();
+  renderMessages();
+  renderProfile();
 }
 
 document.addEventListener("click", (e) => {
   const nav = e.target.closest("[data-go]");
   if (nav) go(nav.dataset.go);
 
-  const card = e.target.closest("[data-item-id]");
-  if (card) openDetail(card.dataset.itemId);
+  const card = e.target.closest("[data-open-item]");
+  if (card) openDetail(card.dataset.openItem);
 
-  const cat = e.target.closest("#categoryChips .chip");
+  const thread = e.target.closest("[data-open-order]");
+  if (thread) openChat(thread.dataset.openOrder);
+
+  const cat = e.target.closest("#catChips .chip");
   if (cat) {
-    document.querySelectorAll("#categoryChips .chip").forEach((c) => c.classList.remove("active"));
+    document.querySelectorAll("#catChips .chip").forEach((c) => c.classList.remove("active"));
     cat.classList.add("active");
     state.category = cat.dataset.cat;
     renderExplore();
   }
 
-  const dist = e.target.closest("[data-dist]");
-  if (dist) {
-    document.querySelectorAll("[data-dist]").forEach((d) => d.classList.remove("active"));
-    dist.classList.add("active");
-    state.distFilter = dist.dataset.dist;
+  const fChip = e.target.closest(".f-chip");
+  if (fChip) {
+    document.querySelectorAll(".f-chip").forEach((c) => c.classList.remove("active"));
+    fChip.classList.add("active");
+    state.searchFilter = fChip.dataset.filter;
     renderSearch();
+  }
+
+  const seg = e.target.closest(".seg-btn");
+  if (seg) {
+    document.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+    seg.classList.add("active");
+    state.orderSide = seg.dataset.side;
+    renderMessages();
   }
 });
 
-$("quickSearch").addEventListener("input", (e) => {
+$("chatItemBtn").addEventListener("click", () => {
+  if (state.activeItemId) openDetail(state.activeItemId);
+});
+
+$("chatStatusSelect").addEventListener("change", async (e) => {
+  if (!state.activeOrderId) return;
+  const { error } = await supabase
+    .from("pickup_orders")
+    .update({ status: e.target.value })
+    .eq("id", state.activeOrderId);
+  if (error) return alert("อัปเดตสถานะไม่สำเร็จ: " + error.message);
+  await loadData();
+});
+
+$("chatSendForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!state.activeOrderId) return;
+  const txt = $("chatInput").value.trim();
+  if (!txt) return;
+  const { error } = await supabase
+    .from("pickup_orders")
+    .update({ message_text: `คุณ: ${txt}`, unread_count: 0 })
+    .eq("id", state.activeOrderId);
+  if (error) return alert("ส่งข้อความไม่สำเร็จ: " + error.message);
+  $("chatInput").value = "";
+  await loadData();
+  openChat(state.activeOrderId);
+});
+
+$("exploreSearch").addEventListener("input", (e) => {
   state.query = e.target.value;
   $("searchInput").value = e.target.value;
+  renderExplore();
   renderSearch();
 });
 
 $("searchInput").addEventListener("input", (e) => {
   state.query = e.target.value;
+  $("exploreSearch").value = e.target.value;
   renderSearch();
+});
+
+$("clearSearch").addEventListener("click", () => {
+  state.query = "";
+  $("searchInput").value = "";
+  $("exploreSearch").value = "";
+  renderSearch();
+  renderExplore();
 });
 
 $("sellForm").addEventListener("submit", async (e) => {
@@ -215,16 +270,44 @@ $("sellForm").addEventListener("submit", async (e) => {
     price: Number(fd.get("price")),
     location_label: fd.get("location_label"),
     distance_km: Number(fd.get("distance_km")) || 1.0,
-    condition_label: fd.get("condition_label"),
+    condition_label: fd.get("condition_label") || "สภาพดีมาก",
     description: fd.get("description"),
     seller_name: state.members[0]?.full_name || "สมาชิกชุมชน",
+    seller_area: `สมาชิกในชุมชน${fd.get("location_label")}`,
     is_near_you: true,
     status: "available",
   });
   if (error) return alert("ลงขายไม่สำเร็จ: " + error.message);
   e.target.reset();
-  await fetchData();
-  showSuccess("ลงขายสินค้าแล้ว", "เพิ่มรายการใหม่ลงตาราง items เรียบร้อย");
+  await loadData();
+  showSuccess("ลงขายสินค้าแล้ว", "บันทึกข้อมูลลงตาราง items บน Supabase เรียบร้อย");
+});
+
+$("orderForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const item = state.items.find((i) => i.id === state.activeItemId);
+  if (!item) return;
+  const fd = new FormData(e.target);
+  const { data, error } = await supabase
+    .from("pickup_orders")
+    .insert({
+      item_id: item.id,
+      buyer_name: fd.get("buyer_name"),
+      seller_name: item.seller_name,
+      order_side: "buying",
+      pickup_point: fd.get("pickup_point"),
+      pickup_time: fd.get("pickup_time"),
+      message_text: fd.get("message_text") || "สนใจนัดรับสินค้าค่ะ",
+      unread_count: 1,
+      status: "pending",
+    })
+    .select()
+    .single();
+  if (error) return alert("จองนัดรับไม่สำเร็จ: " + error.message);
+  e.target.reset();
+  await loadData();
+  if (data?.id) openChat(data.id);
+  else showSuccess("ส่งคำขอนัดรับแล้ว", "บันทึกใน pickup_orders เรียบร้อย");
 });
 
 $("memberForm").addEventListener("submit", async (e) => {
@@ -239,8 +322,8 @@ $("memberForm").addEventListener("submit", async (e) => {
   });
   if (error) return alert("สมัครไม่สำเร็จ: " + error.message);
   e.target.reset();
-  await fetchData();
+  await loadData();
   showSuccess("ลงทะเบียนสมาชิกแล้ว", "บันทึกข้อมูลลงตาราง members พร้อมแต้มเริ่มต้น 50");
 });
 
-fetchData();
+loadData();

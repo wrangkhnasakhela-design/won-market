@@ -9,149 +9,225 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="phone-frame">
-    <header class="topbar">
-      <div>
-        <div class="brand">วนมาร์เก็ต</div>
-        <div class="brand-sub">LOCAL SECONDHAND</div>
-      </div>
-      <span id="dbStatus" class="status-pill">กำลังเชื่อมต่อ...</span>
+  <div class="device-shell">
+    <header class="status-bar">
+      <span>9:41</span>
+      <span id="dbStatus" class="db-pill">Supabase...</span>
     </header>
 
-    <main class="content">
+    <main class="screen-body">
       <!-- 1. สำรวจ -->
       <section id="view-explore" class="view active">
-        <div class="search-box">
-          <input id="quickSearch" type="search" placeholder="ลองค้นหา เก้าอี้ โคมไฟ จักรยาน..." />
+        <div class="brand-head">
+          <div class="brand-mark">วน</div>
+          <div>
+            <div class="brand-title">วนมาร์เก็ต</div>
+            <div class="brand-sub">LOCAL SECONDHAND</div>
+          </div>
         </div>
 
-        <div class="hero">
-          <span class="tag-lime">ตลาดมือสองใกล้บ้าน</span>
-          <h1>วนมาเจอกัน</h1>
-          <p>ซื้อขายกับเพื่อนบ้าน นัดรับง่ายในพื้นที่สาธารณะ</p>
-          <div id="categoryChips" class="chips">
+        <label class="search-pill">
+          <span>🔍</span>
+          <input id="exploreSearch" type="search" placeholder="ลองค้นหา เก้าอี้ โคมไฟ จักรยาน..." />
+        </label>
+
+        <div class="hero-banner">
+          <span class="badge-tag">ตลาดมือสองใกล้บ้าน</span>
+          <h1>ของดี<br>วนมาเจอกัน</h1>
+          <p>ซื้อขายกับเพื่อนบ้าน นัดรับง่าย</p>
+          <div id="catChips" class="chip-scroll">
             <button class="chip active" data-cat="ทั้งหมด">ทั้งหมด</button>
             <button class="chip" data-cat="แต่งบ้าน">แต่งบ้าน</button>
             <button class="chip" data-cat="ไอที">ไอที</button>
             <button class="chip" data-cat="แฟชั่น">แฟชั่น</button>
+            <button class="chip" data-cat="กีฬา">กีฬา</button>
           </div>
         </div>
 
-        <div class="section-row">
+        <div class="section-header">
           <h2>ของดีใกล้คุณ</h2>
-          <button class="text-btn" data-go="search">ดูทั้งหมด →</button>
+          <button class="link-action" data-go="search">ดูทั้งหมด →</button>
         </div>
-        <div id="exploreGrid" class="grid-2"></div>
+        <div id="exploreGrid" class="product-grid"></div>
+
+        <div class="safety-note">นัดรับในที่สาธารณะเพื่อความปลอดภัย</div>
       </section>
 
       <!-- 2. ค้นหา -->
       <section id="view-search" class="view">
-        <h2>ค้นหาสินค้า</h2>
-        <input id="searchInput" class="input" type="search" placeholder="พิมพ์ชื่อสินค้าหรือย่าน เช่น อารีย์" />
-        <div class="filter-row">
-          <button class="chip active" data-dist="all">ทุกระยะ</button>
-          <button class="chip" data-dist="near">ใกล้คุณ (≤ 1.5 กม.)</button>
+        <h2 class="page-title">ค้นหาสินค้า</h2>
+        <p class="page-sub">ของมือสองจากคนในชุมชน</p>
+
+        <div class="search-pill active-ring">
+          <input id="searchInput" type="search" placeholder="เก้าอี้" />
+          <button id="clearSearch" class="icon-clear" type="button">✕</button>
         </div>
-        <p id="searchMeta" class="muted"></p>
-        <div id="searchGrid" class="grid-2"></div>
+
+        <div class="filter-chips">
+          <button class="f-chip active" data-filter="all">ทั้งหมด</button>
+          <button class="f-chip" data-filter="near">ใกล้ฉัน</button>
+          <button class="f-chip" data-filter="budget">ราคา ≤ 1,000</button>
+          <button class="f-chip" data-filter="pickup">นัดรับง่าย</button>
+        </div>
+
+        <div class="section-header">
+          <strong id="searchCount">พบ 0 รายการ</strong>
+          <span class="muted-sm">ใกล้ที่สุด</span>
+        </div>
+        <div id="searchGrid" class="product-grid"></div>
+        <div class="radius-note">แสดงสินค้าภายใน 3 กม. จากอารีย์</div>
       </section>
 
       <!-- 3. ลงขาย (Create item) -->
       <section id="view-sell" class="view">
-        <h2>ลงขายของมือสอง</h2>
-        <form id="sellForm" class="card stack">
-          <label class="field">
-            <span>ชื่อสินค้า</span>
-            <input class="input" name="title" placeholder="เช่น โต๊ะไม้บีชพับได้" required />
-          </label>
-          <div class="row-2">
-            <label class="field">
-              <span>หมวดหมู่</span>
-              <select class="input" name="category">
-                <option value="แต่งบ้าน">แต่งบ้าน</option>
-                <option value="ไอที">ไอที</option>
-                <option value="แฟชั่น">แฟชั่น</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>ราคา (บาท)</span>
-              <input class="input" name="price" type="number" min="0" placeholder="890" required />
-            </label>
-          </div>
-          <div class="row-2">
-            <label class="field">
-              <span>ย่านนัดรับ</span>
-              <input class="input" name="location_label" placeholder="อารีย์" required />
-            </label>
-            <label class="field">
-              <span>ระยะทาง (กม.)</span>
-              <input class="input" name="distance_km" type="number" step="0.1" value="1.0" />
-            </label>
-          </div>
-          <label class="field">
-            <span>สภาพสินค้า</span>
-            <select class="input" name="condition_label">
-              <option value="สภาพดีมาก">สภาพดีมาก</option>
-              <option value="สภาพดี">สภาพดี</option>
-              <option value="เหมือนใหม่">เหมือนใหม่</option>
+        <h2 class="page-title">ลงขายของมือสอง</h2>
+        <p class="page-sub">บันทึกประกาศลงตาราง items บน Supabase</p>
+
+        <form id="sellForm" class="surface-card stack">
+          <input class="field" name="title" placeholder="ชื่อสินค้า เช่น โต๊ะไม้บีช" required />
+          <div class="grid-2">
+            <select class="field" name="category">
+              <option value="แต่งบ้าน">แต่งบ้าน</option>
+              <option value="ไอที">ไอที</option>
+              <option value="แฟชั่น">แฟชั่น</option>
+              <option value="กีฬา">กีฬา</option>
             </select>
-          </label>
-          <label class="field">
-            <span>รายละเอียด</span>
-            <textarea class="input" name="description" rows="3" placeholder="บอกตำหนิหรือจุดนัดรับที่สะดวก"></textarea>
-          </label>
-          <button class="btn-primary" type="submit">เผยแพร่ลง Supabase</button>
-        </form>
-      </section>
-
-      <!-- 4. ข้อความ & คำขอนัดรับ (Read + Update status) -->
-      <section id="view-messages" class="view">
-        <div class="section-row">
-          <h2>ข้อความ &amp; นัดรับ</h2>
-          <span id="orderCountBadge" class="tag-lime">0 รายการ</span>
-        </div>
-        <div id="ordersList" class="stack"></div>
-      </section>
-
-      <!-- 5. ฉัน (สมาชิก/แต้มสะสม + สมัครสมาชิกเพิ่ม) -->
-      <section id="view-profile" class="view">
-        <h2>ฉัน &amp; สมาชิกชุมชน</h2>
-        <div id="activeMemberCard" class="hero compact"></div>
-
-        <form id="memberForm" class="card stack mt">
-          <strong>ลงทะเบียนสมาชิกใหม่ (เพิ่มแต้ม 50)</strong>
-          <input class="input" name="full_name" placeholder="ชื่อ-นามสกุล" required />
-          <div class="row-2">
-            <input class="input" name="area_name" placeholder="ย่าน เช่น นางรอง" required />
-            <input class="input" name="phone" placeholder="เบอร์โทร" required />
+            <input class="field" name="price" type="number" min="0" placeholder="ราคา (บาท)" required />
           </div>
-          <button class="btn-secondary" type="submit">บันทึกสมาชิก</button>
+          <div class="grid-2">
+            <input class="field" name="location_label" placeholder="ย่าน เช่น อารีย์" required />
+            <input class="field" name="distance_km" type="number" step="0.1" value="0.9" placeholder="ระยะทาง กม." />
+          </div>
+          <input class="field" name="condition_label" value="สภาพดีมาก" placeholder="สภาพสินค้า" />
+          <textarea class="field" name="description" rows="3" placeholder="รายละเอียดสภาพสินค้าและจุดนัดรับ"></textarea>
+          <button class="btn-forest" type="submit">ลงขายสินค้า</button>
         </form>
       </section>
 
-      <!-- รายละเอียดสินค้า + จองนัดรับ (Create order) -->
-      <section id="view-detail" class="view">
-        <button class="text-btn mb" data-go="explore">← กลับหน้าสำรวจ</button>
-        <div id="detailBox" class="card stack"></div>
+      <!-- 4. ข้อความ (ทั้งหมด / กำลังซื้อ / กำลังขาย + อัปเดตสถานะ) -->
+      <section id="view-messages" class="view">
+        <div class="seg-tabs">
+          <button class="seg-btn active" data-side="all">ทั้งหมด</button>
+          <button class="seg-btn" data-side="buying">กำลังซื้อ</button>
+          <button class="seg-btn" data-side="selling">กำลังขาย</button>
+        </div>
+
+        <div class="section-header">
+          <div>
+            <h2 class="page-title" style="margin:0">ข้อความ</h2>
+            <p class="page-sub" style="margin:0">คุยกับคนซื้อและคนขายใกล้บ้าน</p>
+          </div>
+          <span id="unreadPill" class="unread-pill">0 ยังไม่ได้อ่าน</span>
+        </div>
+
+        <div id="threadList" class="stack"></div>
+        <div class="safety-note">เก็บการสนทนาไว้ในแอปเพื่อความปลอดภัย</div>
       </section>
 
-      <!-- หน้าสรุปผลสำเร็จ -->
+      <!-- 5. ห้องแชต + การ์ดนัดรับ -->
+      <section id="view-chat" class="view">
+        <div class="chat-top">
+          <button class="icon-btn" data-go="messages">‹</button>
+          <div class="chat-avatar">ม</div>
+          <div class="chat-peer">
+            <strong id="chatPeerName">มะลิ อารีย์</strong>
+            <div class="online-txt">● ออนไลน์</div>
+          </div>
+          <button id="chatItemBtn" class="mini-outline" type="button">ดูสินค้า</button>
+        </div>
+
+        <div id="chatItemStrip" class="chat-item-strip"></div>
+
+        <div class="pickup-banner">
+          <div>
+            <div class="pickup-label">นัดรับวันนี้ · 17:00 น.</div>
+            <strong id="chatPickupPoint">BTS อารีย์ ทางออก 3</strong>
+          </div>
+          <select id="chatStatusSelect" class="status-select">
+            <option value="pending">pending</option>
+            <option value="confirmed">confirmed</option>
+            <option value="completed">completed</option>
+            <option value="cancelled">cancelled</option>
+          </select>
+        </div>
+
+        <div id="chatBubbles" class="chat-bubbles"></div>
+
+        <form id="chatSendForm" class="chat-composer">
+          <input id="chatInput" type="text" placeholder="พิมพ์ข้อความ..." required />
+          <button class="send-btn" type="submit">ส่ง</button>
+        </form>
+      </section>
+
+      <!-- 6. ฉัน (สมาชิก/แต้มสะสม + สมัครสมาชิกเพิ่ม) -->
+      <section id="view-profile" class="view">
+        <h2 class="page-title">ฉัน</h2>
+        <div id="profileCard" class="hero-banner compact"></div>
+
+        <form id="memberForm" class="surface-card stack mt">
+          <strong>ลงทะเบียนสมาชิกใหม่ (+50 แต้ม)</strong>
+          <input class="field" name="full_name" placeholder="ชื่อ-นามสกุล" required />
+          <div class="grid-2">
+            <input class="field" name="area_name" placeholder="ย่าน เช่น อารีย์" required />
+            <input class="field" name="phone" placeholder="เบอร์โทร" required />
+          </div>
+          <button class="btn-lime" type="submit">บันทึกสมาชิก</button>
+        </form>
+      </section>
+
+      <!-- 7. รายละเอียดสินค้า + ส่งคำขอนัดรับ (Create order) -->
+      <section id="view-detail" class="view">
+        <div class="detail-hero">
+          <button class="circle-back" data-go="explore">‹</button>
+          <span id="detailBadge" class="badge-tag floating-badge">ใกล้คุณ</span>
+          <div id="detailArt" class="detail-art"></div>
+        </div>
+
+        <div class="surface-card stack detail-sheet">
+          <div class="muted-sm" id="detailCat">เฟอร์นิเจอร์ / เก้าอี้</div>
+          <h2 id="detailTitle" style="margin:0"></h2>
+          <div id="detailPrice" class="price-lg"></div>
+
+          <div class="detail-box">
+            <strong>รายละเอียด</strong>
+            <p id="detailDesc" class="muted-sm" style="margin:4px 0 0"></p>
+          </div>
+
+          <div class="seller-row">
+            <div class="chat-avatar">ม</div>
+            <div>
+              <strong id="detailSeller"></strong>
+              <div id="detailArea" class="muted-sm"></div>
+            </div>
+          </div>
+
+          <form id="orderForm" class="stack">
+            <input class="field" name="buyer_name" placeholder="ชื่อผู้ขอรับสินค้า" required />
+            <input class="field" name="pickup_point" placeholder="จุดนัดรับ เช่น BTS อารีย์ ทางออก 3" required />
+            <input class="field" name="pickup_time" placeholder="เวลานัดรับ เช่น วันนี้ 17:00 น." required />
+            <input class="field" name="message_text" placeholder="ข้อความถึงผู้ขาย" />
+            <button class="btn-forest" type="submit">แชตกับผู้ขาย &amp; จองนัดรับ</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 8. สรุปผลสำเร็จ -->
       <section id="view-success" class="view">
-        <div class="card center stack">
-          <span class="tag-lime">บันทึกสำเร็จ</span>
-          <h2 id="successTitle">เรียบร้อยแล้ว</h2>
-          <p id="successBody" class="muted"></p>
-          <button class="btn-primary" data-go="messages">ดูรายการนัดรับและอัปเดตสถานะ</button>
+        <div class="surface-card center stack mt">
+          <span class="badge-tag">สำเร็จ</span>
+          <h2 id="successTitle"></h2>
+          <p id="successSub" class="muted-sm"></p>
+          <button class="btn-forest" data-go="messages">ไปที่ข้อความ &amp; อัปเดตสถานะ</button>
         </div>
       </section>
     </main>
 
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-go="explore">สำรวจ</button>
-      <button class="nav-btn" data-go="search">ค้นหา</button>
-      <button class="nav-btn plus" data-go="sell" aria-label="ลงขาย">+</button>
-      <button class="nav-btn" data-go="messages">ข้อความ</button>
-      <button class="nav-btn" data-go="profile">ฉัน</button>
+    <nav class="tabbar">
+      <button class="tab active" data-go="explore">สำรวจ</button>
+      <button class="tab" data-go="search">ค้นหา</button>
+      <button class="tab tab-plus" data-go="sell">+</button>
+      <button class="tab" data-go="messages">ข้อความ</button>
+      <button class="tab" data-go="profile">ฉัน</button>
     </nav>
   </div>
 

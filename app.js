@@ -4,7 +4,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const SUPABASE_URL = 'https://xamdkbrmyxkekaynljjo.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_O2O8dzw5tcG2uEQFiiHCug_X4wG9o0I';
 
-
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const state = {
@@ -27,8 +26,8 @@ function esc(v) {
   }[c]));
 }
 
-function emojiFor(category) {
-  return ({ "แต่งบ้าน": "🪑", "ไอที": "💻", "แฟชั่น": "👜", "กีฬา": "🚲" }[category] || "🛋️");
+function itemImage(item) {
+  return item?.image_url || "images/oak-chair.jpg";
 }
 
 function go(view) {
@@ -50,7 +49,7 @@ async function loadData() {
   const [itemsRes, membersRes, ordersRes] = await Promise.all([
     supabase.from("items").select("*").order("created_at", { ascending: false }),
     supabase.from("members").select("*").order("points", { ascending: false }),
-    supabase.from("pickup_orders").select("*, items(title, price, category)").order("created_at", { ascending: false }),
+    supabase.from("pickup_orders").select("*, items(title, price, category, image_url)").order("created_at", { ascending: false }),
   ]);
 
   if (itemsRes.error || membersRes.error || ordersRes.error) {
@@ -70,13 +69,30 @@ function cardHtml(item) {
     <article class="p-card" data-open-item="${item.id}">
       <div class="p-thumb">
         ${item.is_near_you ? '<span class="badge-tag">ใกล้คุณ</span>' : ""}
-        <span>${emojiFor(item.category)}</span>
+        <button class="heart-btn" type="button" aria-label="ถูกใจ">♡</button>
+        <img src="${esc(itemImage(item))}" alt="${esc(item.title)}" />
       </div>
       <div class="p-body">
         <strong>${esc(item.title)}</strong>
         <span class="p-price">฿${Number(item.price).toLocaleString()}</span>
         <span class="muted-sm">📍 ${esc(item.location_label)} · ${item.distance_km} กม.</span>
       </div>
+    </article>
+  `;
+}
+
+function searchRowHtml(item) {
+  return `
+    <article class="s-card" data-open-item="${item.id}">
+      <div class="s-thumb">
+        <img src="${esc(itemImage(item))}" alt="${esc(item.title)}" />
+      </div>
+      <div class="s-body">
+        <strong>${esc(item.title)}</strong>
+        <span class="p-price">฿${Number(item.price).toLocaleString()}</span>
+        <span class="muted-sm">📍 ${esc(item.location_label)} · ${item.distance_km} กม.</span>
+      </div>
+      <button class="heart-btn" type="button" aria-label="ถูกใจ">♡</button>
     </article>
   `;
 }
@@ -102,7 +118,8 @@ function renderSearch() {
     return true;
   });
   $("searchCount").textContent = `พบ ${list.length} รายการ`;
-  $("searchGrid").innerHTML = list.map(cardHtml).join("") || '<p class="muted-sm">ไม่พบรายการ</p>';
+  $("searchGrid").className = "search-list";
+  $("searchGrid").innerHTML = list.map(searchRowHtml).join("") || '<p class="muted-sm">ไม่พบรายการ</p>';
 }
 
 function renderMessages() {
@@ -149,8 +166,11 @@ function openDetail(itemId) {
   if (!item) return;
   state.activeItemId = item.id;
 
-  $("detailBadge").textContent = item.is_near_you ? "ใกล้คุณ" : item.condition_label;
-  $("detailArt").textContent = emojiFor(item.category);
+  $("detailBadge").textContent = `✓ ${item.condition_label}`;
+  $("detailArt").innerHTML = `
+    <img src="${esc(itemImage(item))}" alt="${esc(item.title)}" />
+    <span class="photo-count">1 / 3</span>
+  `;
   $("detailCat").textContent = `${item.category} / ${item.condition_label}`;
   $("detailTitle").textContent = item.title;
   $("detailPrice").textContent = `฿${Number(item.price).toLocaleString()}`;
@@ -177,6 +197,13 @@ function renderAll() {
 }
 
 document.addEventListener("click", (e) => {
+  const heart = e.target.closest(".heart-btn");
+  if (heart) {
+    e.stopPropagation();
+    heart.textContent = heart.textContent === "♡" ? "♥" : "♡";
+    return;
+  }
+
   const nav = e.target.closest("[data-go]");
   if (nav) go(nav.dataset.go);
 
@@ -271,6 +298,7 @@ $("sellForm").addEventListener("submit", async (e) => {
     location_label: fd.get("location_label"),
     distance_km: Number(fd.get("distance_km")) || 1.0,
     condition_label: fd.get("condition_label") || "สภาพดีมาก",
+    image_url: fd.get("image_url") || "images/oak-chair.jpg",
     description: fd.get("description"),
     seller_name: state.members[0]?.full_name || "สมาชิกชุมชน",
     seller_area: `สมาชิกในชุมชน${fd.get("location_label")}`,

@@ -32,9 +32,16 @@
         </label>
 
         <div class="hero-banner">
-          <span class="badge-tag">ตลาดมือสองใกล้บ้าน</span>
-          <h1>ของดี<br>วนมาเจอกัน</h1>
-          <p>ซื้อขายกับเพื่อนบ้าน นัดรับง่าย</p>
+          <div class="hero-split">
+            <div>
+              <span class="badge-tag">ตลาดมือสองใกล้บ้าน</span>
+              <h1>ของดี<br>วนมาเจอกัน</h1>
+              <p>ซื้อขายกับเพื่อนบ้าน นัดรับง่าย</p>
+            </div>
+            <div class="hero-art">
+              <img src="images/hero-chair-lamp.png" alt="ของดีวนมาเจอกัน" />
+            </div>
+          </div>
           <div id="catChips" class="chip-scroll">
             <button class="chip active" data-cat="ทั้งหมด">ทั้งหมด</button>
             <button class="chip" data-cat="แต่งบ้าน">แต่งบ้าน</button>
@@ -74,7 +81,7 @@
           <strong id="searchCount">พบ 0 รายการ</strong>
           <span class="muted-sm">ใกล้ที่สุด</span>
         </div>
-        <div id="searchGrid" class="product-grid"></div>
+        <div id="searchGrid" class="search-list"></div>
         <div class="radius-note">แสดงสินค้าภายใน 3 กม. จากอารีย์</div>
       </section>
 
@@ -99,6 +106,7 @@
             <input class="field" name="distance_km" type="number" step="0.1" value="0.9" placeholder="ระยะทาง กม." />
           </div>
           <input class="field" name="condition_label" value="สภาพดีมาก" placeholder="สภาพสินค้า" />
+          <input class="field" name="image_url" value="images/oak-chair.jpg" placeholder="พาธรูป เช่น images/oak-chair.jpg" />
           <textarea class="field" name="description" rows="3" placeholder="รายละเอียดสภาพสินค้าและจุดนัดรับ"></textarea>
           <button class="btn-forest" type="submit">ลงขายสินค้า</button>
         </form>
@@ -128,7 +136,7 @@
       <section id="view-chat" class="view">
         <div class="chat-top">
           <button class="icon-btn" data-go="messages">‹</button>
-          <div class="chat-avatar">ม</div>
+          <img class="avatar-img" src="images/seller-mali.jpg" alt="ผู้ขาย" />
           <div class="chat-peer">
             <strong id="chatPeerName">มะลิ อารีย์</strong>
             <div class="online-txt">● ออนไลน์</div>
@@ -179,7 +187,7 @@
       <section id="view-detail" class="view">
         <div class="detail-hero">
           <button class="circle-back" data-go="explore">‹</button>
-          <span id="detailBadge" class="badge-tag floating-badge">ใกล้คุณ</span>
+          <span id="detailBadge" class="badge-tag floating-badge">✓ สภาพดีมาก</span>
           <div id="detailArt" class="detail-art"></div>
         </div>
 
@@ -194,7 +202,7 @@
           </div>
 
           <div class="seller-row">
-            <div class="chat-avatar">ม</div>
+            <img class="avatar-img" src="images/seller-mali.jpg" alt="มะลิ อารีย์" />
             <div>
               <strong id="detailSeller"></strong>
               <div id="detailArea" class="muted-sm"></div>

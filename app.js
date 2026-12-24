@@ -1,8 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // ใส่เฉพาะ Project URL และ anon public key จาก Supabase -> Settings -> API
-const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR_ANON_PUBLIC_KEY";
+const SUPABASE_URL = 'https://xamdkbrmyxkekaynljjo.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_O2O8dzw5tcG2uEQFiiHCug_X4wG9o0I';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
